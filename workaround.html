@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>MessageScroller and VoiceOver</title>
+<input id="box" aria-label="Message">
+<div id="root"></div>
+<div id="announcer" role="status" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0"></div>
+<script type="module">
+import { createElement as h, useEffect, useState } from "https://esm.sh/react@19.3.1";
+import { createRoot } from "https://esm.sh/react-dom@19.3.1/client?deps=react@19.3.1";
+import { MessageScroller as M } from "https://esm.sh/@shadcn/react@0.3.1/message-scroller?deps=react@19.3.1,react-dom@19.3.1";
+
+const older = Number(new URLSearchParams(location.search).get("older") ?? 40);
+
+function Chat() {
+  const [messages, setMessages] = useState(() => Array.from({ length: older }, (_, i) => `Old message ${i + 1}.`));
+  useEffect(() => {
+    const box = document.getElementById("box");
+    const send = (event) => {
+      if (event.key !== "Enter") return;
+      box.value = "";
+      setTimeout(() => setMessages((all) => [...all, `Reply ${all.length - older + 1}: the harbour opens at nine.`]), 1200);
+    };
+    box.addEventListener("keydown", send);
+    box.focus();
+    return () => box.removeEventListener("keydown", send);
+  }, []);
+  useEffect(() => {
+    if (messages.length > older) {
+      document.getElementById("announcer").textContent = messages.at(-1);
+    }
+  }, [messages]);
+  return h(M.Provider, { autoScroll: true },
+    h(M.Root, null,
+      h(M.Viewport, { style: { height: 300, overflow: "auto" } },
+        h(M.Content, { "aria-live": "off" }, messages.map((text, i) => h(M.Item, { key: i, messageId: `m${i}` }, text))))));
+}
+
+createRoot(document.getElementById("root")).render(h(Chat));
+</script>
+</html>
